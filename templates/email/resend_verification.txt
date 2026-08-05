@@ -1,0 +1,9 @@
+Hello {{ user.first_name|default:user.email }},
+
+We resent your verification email. Please click the link below to verify your email address:
+
+{{ verify_url }}
+
+This verification link expires in 24 hours. If you did not create an account, you can safely ignore this email.
+
+&copy; 2026 CareLoop. All rights reserved.
