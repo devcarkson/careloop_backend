@@ -11,3 +11,39 @@ Quit the server with CTRL-BREAK.
 WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
 For more information on production servers see: https://docs.djangoproject.com/en/6.1/howto/deployment/
 Watching for file changes with StatReloader
+D:\CareLoop\backend\dashboard\views.py changed, reloading.
+Performing system checks...
+
+System check identified no issues (0 silenced).
+December 08, 2026 - 17:48:43
+Django version 6.1.4, using settings 'backend.settings'
+Starting WSGI development server at http://0.0.0.0:8000/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/6.1/howto/deployment/
+Watching for file changes with StatReloader
+D:\CareLoop\backend\dashboard\serializers.py changed, reloading.
+Performing system checks...
+
+System check identified no issues (0 silenced).
+December 08, 2026 - 22:34:20
+Django version 6.1.4, using settings 'backend.settings'
+Starting WSGI development server at http://0.0.0.0:8000/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/6.1/howto/deployment/
+Watching for file changes with StatReloader
+D:\CareLoop\backend\dashboard\views.py changed, reloading.
+Performing system checks...
+
+System check identified no issues (0 silenced).
+December 08, 2026 - 23:26:38
+Django version 6.1.4, using settings 'backend.settings'
+Starting WSGI development server at http://0.0.0.0:8000/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/6.1/howto/deployment/
+Watching for file changes with StatReloader
