@@ -3,8 +3,14 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
 from django.views.generic import TemplateView
-from customers.models import Customer
-from customers.serializers import CustomerSerializer, CustomerCreateSerializer, CustomerUpdateSerializer
+from customers.models import Customer, CustomerOrder, CheckIn, Complaint
+from customers.serializers import (
+    CustomerSerializer, CustomerCreateSerializer, CustomerUpdateSerializer,
+    CustomerOrderSerializer, CustomerOrderCreateSerializer,
+    CheckInSerializer, CheckInCreateSerializer,
+    ComplaintSerializer, ComplaintCreateSerializer,
+)
+from accounts.models import Message
 
 User = get_user_model()
 
@@ -18,11 +24,6 @@ class CustomerListView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
-
-    def get_serializer_class(self):
-        if self.request.method == 'POST':
-            return CustomerCreateSerializer
-        return CustomerSerializer
 
 
 class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -38,6 +39,78 @@ class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
         return CustomerSerializer
 
 
+class CustomerOrderListView(generics.ListCreateAPIView):
+    serializer_class = CustomerOrderSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return CustomerOrder.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return CustomerOrderCreateSerializer
+        return CustomerOrderSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class CustomerOrderDetailView(generics.RetrieveUpdateAPIView):
+    serializer_class = CustomerOrderSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return CustomerOrder.objects.filter(user=self.request.user)
+
+
+class CheckInListView(generics.ListCreateAPIView):
+    serializer_class = CheckInSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return CheckIn.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return CheckInCreateSerializer
+        return CheckInSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class CheckInDetailView(generics.RetrieveUpdateAPIView):
+    serializer_class = CheckInSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return CheckIn.objects.filter(user=self.request.user)
+
+
+class ComplaintListView(generics.ListCreateAPIView):
+    serializer_class = ComplaintSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Complaint.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return ComplaintCreateSerializer
+        return ComplaintSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class ComplaintDetailView(generics.RetrieveUpdateAPIView):
+    serializer_class = ComplaintSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Complaint.objects.filter(user=self.request.user)
+
+
 class PublicCustomerRegistrationView(TemplateView):
     template_name = 'public_customer_registration.html'
 
@@ -46,6 +119,25 @@ class PublicCustomerRegistrationView(TemplateView):
 @permission_classes([])
 def public_customer_create(request):
     serializer = CustomerCreateSerializer(data=request.data)
+    if serializer.is_valid():
+        default_user = User.objects.filter(is_superuser=True).first()
+        if not default_user:
+            default_user = User.objects.first()
+        serializer.save(user=default_user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class PublicFeedbackFormView(TemplateView):
+    template_name = 'public_feedback.html'
+
+
+@api_view(['POST'])
+@permission_classes([])
+def public_feedback_create(request):
+    from feedback.models import Feedback
+    from feedback.serializers import FeedbackCreateSerializer
+    serializer = FeedbackCreateSerializer(data=request.data)
     if serializer.is_valid():
         default_user = User.objects.filter(is_superuser=True).first()
         if not default_user:

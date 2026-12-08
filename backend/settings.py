@@ -26,7 +26,7 @@ INSTALLED_APPS = [
     'feedback',
     'birthdays',
     'dashboard',
-    'settings_app',
+    'settings_app.apps.SettingsAppConfig',
 ]
 
 MIDDLEWARE = [

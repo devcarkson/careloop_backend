@@ -1,13 +1,15 @@
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, parsers
 from rest_framework.response import Response
+from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
-from settings_app.models import BusinessProfile, NotificationPreferences, UserSubscription
+from settings_app.models import BusinessProfile, NotificationPreferences, UserSubscription, Notification
 from onboarding.models import UserProfile
 from settings_app.serializers import (
     BusinessProfileSerializer,
     BusinessProfileCreateSerializer,
     NotificationPreferencesSerializer,
     UserSubscriptionSerializer,
+    NotificationSerializer,
 )
 from datetime import datetime, timezone
 
@@ -16,6 +18,7 @@ User = get_user_model()
 
 class BusinessProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = BusinessProfileSerializer
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
     permission_classes = [permissions.IsAuthenticated]
 
     def get_object(self):
@@ -54,3 +57,30 @@ class SubscriptionView(generics.RetrieveUpdateAPIView):
     def get_object(self):
         sub, created = UserSubscription.objects.get_or_create(user=self.request.user)
         return sub
+
+
+class NotificationListView(generics.ListAPIView):
+    serializer_class = NotificationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Notification.objects.filter(user=self.request.user)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def mark_notification_read(request, pk):
+    try:
+        notification = Notification.objects.get(pk=pk, user=request.user)
+    except Notification.DoesNotExist:
+        return Response({'detail': 'Notification not found.'}, status=404)
+    notification.read = True
+    notification.save()
+    return Response({'detail': 'Marked as read.'})
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def mark_all_notifications_read(request):
+    Notification.objects.filter(user=request.user, read=False).update(read=True)
+    return Response({'detail': 'All marked as read.'})

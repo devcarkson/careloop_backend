@@ -9,6 +9,8 @@ from accounts.views import (
     ChangePasswordView,
     ForgotPasswordView,
     ResetPasswordView,
+    MessageListView,
+    MessageDetailView,
 )
 
 urlpatterns = [
@@ -21,4 +23,6 @@ urlpatterns = [
     path('change-password/', ChangePasswordView.as_view(), name='change-password'),
     path('forgot-password/', ForgotPasswordView.as_view(), name='forgot-password'),
     path('reset-password/', ResetPasswordView.as_view(), name='reset-password'),
+    path('messages/', MessageListView.as_view(), name='message-list'),
+    path('messages/<int:pk>/', MessageDetailView.as_view(), name='message-detail'),
 ]

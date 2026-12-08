@@ -19,6 +19,8 @@ from accounts.serializers import (
     VerifyEmailSerializer,
     ResendVerificationSerializer,
     CompleteSignupSerializer,
+    MessageSerializer,
+    MessageCreateSerializer,
 )
 from datetime import timedelta
 from django.utils import timezone
@@ -264,3 +266,27 @@ class ResetPasswordView(generics.GenericAPIView):
         reset_token.is_used = True
         reset_token.save()
         return Response({'detail': 'Password has been reset successfully.'})
+
+
+class MessageListView(generics.ListCreateAPIView):
+    serializer_class = MessageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Message.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return MessageCreateSerializer
+        return MessageSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class MessageDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = MessageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Message.objects.filter(user=self.request.user)

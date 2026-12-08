@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from settings_app.models import BusinessProfile, NotificationPreferences, SubscriptionPlan, UserSubscription
+from settings_app.models import BusinessProfile, NotificationPreferences, SubscriptionPlan, UserSubscription, Notification
 
 User = get_user_model()
 
@@ -21,6 +21,12 @@ class NotificationPreferencesSerializer(serializers.ModelSerializer):
     class Meta:
         model = NotificationPreferences
         fields = ['customer_addition_alerts', 'receive_email_notifications', 'system_updates', 'billing_reminders']
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = ['id', 'title', 'message', 'read', 'created_at']
 
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):
