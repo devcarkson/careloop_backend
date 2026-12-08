@@ -1,6 +1,8 @@
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
+from django.views.generic import TemplateView
 from customers.models import Customer
 from customers.serializers import CustomerSerializer, CustomerCreateSerializer, CustomerUpdateSerializer
 
@@ -34,3 +36,20 @@ class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ['PUT', 'PATCH']:
             return CustomerUpdateSerializer
         return CustomerSerializer
+
+
+class PublicCustomerRegistrationView(TemplateView):
+    template_name = 'public_customer_registration.html'
+
+
+@api_view(['POST'])
+@permission_classes([])
+def public_customer_create(request):
+    serializer = CustomerCreateSerializer(data=request.data)
+    if serializer.is_valid():
+        default_user = User.objects.filter(is_superuser=True).first()
+        if not default_user:
+            default_user = User.objects.first()
+        serializer.save(user=default_user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

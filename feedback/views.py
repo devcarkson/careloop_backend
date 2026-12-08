@@ -1,4 +1,7 @@
-from rest_framework import generics, permissions
+from django.views.generic import TemplateView
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
 from feedback.models import Feedback
 from feedback.serializers import FeedbackSerializer, FeedbackCreateSerializer, FeedbackUpdateSerializer
@@ -33,3 +36,20 @@ class FeedbackDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ['PUT', 'PATCH']:
             return FeedbackUpdateSerializer
         return FeedbackSerializer
+
+
+@api_view(['POST'])
+@permission_classes([])
+def public_feedback_create(request):
+    serializer = FeedbackCreateSerializer(data=request.data)
+    if serializer.is_valid():
+        default_user = User.objects.filter(is_superuser=True).first()
+        if not default_user:
+            default_user = User.objects.first()
+        serializer.save(user=default_user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class PublicFeedbackFormView(TemplateView):
+    template_name = 'public_feedback.html'
