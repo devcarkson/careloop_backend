@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from feedback.models import Feedback
 from feedback.serializers import FeedbackSerializer, FeedbackCreateSerializer, FeedbackUpdateSerializer
 
@@ -36,6 +37,26 @@ class FeedbackDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ['PUT', 'PATCH']:
             return FeedbackUpdateSerializer
         return FeedbackSerializer
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def feedback_search(request):
+    """Search feedbacks by customer name, service, or comments."""
+    query = request.query_params.get('q', '').strip()
+    limit = int(request.query_params.get('limit', 10))
+    
+    if not query:
+        return Response([])
+    
+    feedbacks = Feedback.objects.filter(user=request.user).filter(
+        Q(customer_name__icontains=query) |
+        Q(service__icontains=query) |
+        Q(comment__icontains=query)
+    )[:limit]
+    
+    serializer = FeedbackSerializer(feedbacks, many=True)
+    return Response(serializer.data)
 
 
 @api_view(['POST'])

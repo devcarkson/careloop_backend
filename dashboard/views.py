@@ -2,6 +2,10 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from dashboard.serializers import DashboardStatsSerializer, ChartDataSerializer
+from datetime import datetime, timedelta
+from django.db.models import Count
+from django.db.models import Q
+from customers.models import Customer, CustomerOrder, CheckIn
 
 
 class DashboardStatsView(APIView):
@@ -9,46 +13,95 @@ class DashboardStatsView(APIView):
 
     def get(self, request):
         user = request.user
-        from customers.models import Customer, CustomerOrder, CheckIn
-        from django.db.models import Count
-        from datetime import datetime, timedelta
+        
+        # Get filter parameters
+        timeframe = request.query_params.get('timeframe', 'monthly')  # weekly, monthly, yearly
+        segment = request.query_params.get('segment', 'all')  # all, new, returning, walkins
+        
+        # Calculate date range based on timeframe
+        today = datetime.today()
+        if timeframe == 'weekly':
+            days_back = 7 * 12  # 12 weeks
+            period_start = today - timedelta(days=days_back)
+        elif timeframe == 'yearly':
+            days_back = 365 * 2  # 2 years
+            period_start = today - timedelta(days=days_back)
+        else:  # monthly (default)
+            days_back = 30 * 6  # 6 months
+            period_start = today - timedelta(days=days_back)
 
-        # Get all customers for this user
+        # Base queryset
         customers_qs = Customer.objects.filter(user=user)
-        total_customers = customers_qs.count()
-        total_registered = total_customers  # All customers are registered
-
-        # Returning customers = customers with more than 1 order (completed/delivered)
         orders_qs = CustomerOrder.objects.filter(user=user)
+        checkins_qs = CheckIn.objects.filter(user=user)
+
+        # Apply segment filter to base counts
+        if segment == 'new':
+            # New customers = total - returning
+            returning_names = orders_qs.exclude(status='cancelled').values('customer_name').annotate(
+                order_count=Count('id')
+            ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+            customers_qs = customers_qs.exclude(full_name__in=returning_names)
+        elif segment == 'returning':
+            returning_names = orders_qs.exclude(status='cancelled').values('customer_name').annotate(
+                order_count=Count('id')
+            ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+            customers_qs = customers_qs.filter(full_name__in=returning_names)
+        elif segment == 'walkins':
+            # For walk-ins segment, we use check-ins count
+            walk_ins_enquiries = checkins_qs.count()
+            total_customers = walk_ins_enquiries
+            total_registered = 0
+            returning_customers = 0
+        else:  # all
+            pass
+
+        total_customers = customers_qs.count()
+        total_registered = total_customers
+
+        # Returning customers
         returning_customer_names = orders_qs.exclude(
             status='cancelled'
         ).values('customer_name').annotate(
             order_count=Count('id')
         ).filter(order_count__gt=1).values_list('customer_name', flat=True)
-        returning_customers = customers_qs.filter(full_name__in=returning_customer_names).count()
+        returning_customers = Customer.objects.filter(user=user, full_name__in=returning_customer_names).count()
 
-        # Walk-ins & Enquiries = total check-ins (sent/replied/closed)
-        walk_ins_enquiries = CheckIn.objects.filter(user=user).count()
+        # Walk-ins & Enquiries
+        walk_ins_enquiries = checkins_qs.count()
 
-        # Compute monthly customer counts for derived metrics
-        today = datetime.today()
+        # Compute period-based monthly/weekly counts for derived metrics
         monthly_counts = []
-        for i in range(5, -1, -1):
-            month_date = today - timedelta(days=30 * i)
-            month_start = month_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            if i > 0:
-                next_month = month_start.replace(day=28) + timedelta(days=4)
-                month_end = next_month - timedelta(days=next_month.day)
-            else:
-                month_end = today
+        num_periods = 6 if timeframe == 'monthly' else (12 if timeframe == 'weekly' else 12)
+        period_delta = timedelta(days=30) if timeframe != 'weekly' else timedelta(days=7)
+        
+        for i in range(num_periods - 1, -1, -1):
+            period_date = today - period_delta * i
+            if timeframe == 'weekly':
+                period_start = period_date - timedelta(days=period_date.weekday())
+                period_end = period_start + timedelta(days=6, hours=23, minutes=59, seconds=59)
+            elif timeframe == 'yearly':
+                period_start = period_date.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+                if i > 0:
+                    period_end = period_start.replace(year=period_start.year + 1) - timedelta(seconds=1)
+                else:
+                    period_end = today
+            else:  # monthly
+                period_start = period_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+                if i > 0:
+                    next_month = period_start.replace(day=28) + timedelta(days=4)
+                    period_end = next_month - timedelta(days=next_month.day)
+                else:
+                    period_end = today
 
-            count = customers_qs.filter(
-                date_registered__gte=month_start,
-                date_registered__lte=month_end
+            count = Customer.objects.filter(
+                user=user,
+                date_registered__gte=period_start,
+                date_registered__lte=period_end
             ).count()
             monthly_counts.append(count)
 
-        # Peak Growth: max month-over-month growth %
+        # Peak Growth: max period-over-period growth %
         peak_growth = 0
         for i in range(1, len(monthly_counts)):
             prev = monthly_counts[i - 1]
@@ -61,7 +114,7 @@ class DashboardStatsView(APIView):
         # Retention Rate: returning / total * 100
         retention_rate = round((returning_customers / total_customers * 100) if total_customers > 0 else 0, 1)
 
-        # Avg Monthly Growth: average of month-over-month growth %
+        # Avg Period Growth: average of period-over-period growth %
         growth_rates = []
         for i in range(1, len(monthly_counts)):
             prev = monthly_counts[i - 1]
@@ -80,7 +133,7 @@ class DashboardStatsView(APIView):
         # Walk-in Conversion: walk-ins / total customers * 100
         walk_in_conversion = round((walk_ins_enquiries / total_customers * 100) if total_customers > 0 else 0, 1)
 
-        # Churn Rate: customers lost / previous month customers
+        # Churn Rate: customers lost / previous period customers
         total_churn = 0
         total_prev_customers = 0
         for i in range(1, len(monthly_counts)):
@@ -109,50 +162,108 @@ class ChartDataView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        from datetime import datetime, timedelta
-        from django.db.models import Count
-        from customers.models import Customer, CheckIn
-
         user = request.user
+        
+        # Get filter parameters
+        timeframe = request.query_params.get('timeframe', 'monthly')
+        segment = request.query_params.get('segment', 'all')
+        
         today = datetime.today()
         labels = []
         total_customers = []
-        registered = []
+        new_customers = []
+        returning_customers = []
         walk_ins = []
 
-        for i in range(5, -1, -1):
-            month_date = today - timedelta(days=30 * i)
-            month_name = month_date.strftime('%b')
-            labels.append(month_name)
+        # Determine number of periods and delta
+        if timeframe == 'weekly':
+            num_periods = 12
+            period_delta = timedelta(days=7)
+        elif timeframe == 'yearly':
+            num_periods = 12
+            period_delta = timedelta(days=365)
+        else:  # monthly
+            num_periods = 6
+            period_delta = timedelta(days=30)
 
-            month_start = month_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            if i > 0:
-                next_month = month_start.replace(day=28) + timedelta(days=4)
-                month_end = next_month - timedelta(days=next_month.day)
-            else:
-                month_end = today
+        for i in range(num_periods - 1, -1, -1):
+            period_date = today - period_delta * i
+            
+            if timeframe == 'weekly':
+                period_start = period_date - timedelta(days=period_date.weekday())
+                period_end = period_start + timedelta(days=6, hours=23, minutes=59, seconds=59)
+                label = f"W{period_start.strftime('%V')}"
+            elif timeframe == 'yearly':
+                period_start = period_date.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+                if i > 0:
+                    period_end = period_start.replace(year=period_start.year + 1) - timedelta(seconds=1)
+                else:
+                    period_end = today
+                label = period_date.strftime('%Y')
+            else:  # monthly
+                period_start = period_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+                if i > 0:
+                    next_month = period_start.replace(day=28) + timedelta(days=4)
+                    period_end = next_month - timedelta(days=next_month.day)
+                else:
+                    period_end = today
+                label = period_date.strftime('%b')
 
-            # Total customers registered in this month
-            count = Customer.objects.filter(
+            labels.append(label)
+
+            # Base queries for this period
+            period_customers = Customer.objects.filter(
                 user=user,
-                date_registered__gte=month_start,
-                date_registered__lte=month_end
+                date_registered__gte=period_start,
+                date_registered__lte=period_end
+            )
+            
+            # Returning customers in this period - use ordered_at field
+            returning_names = CustomerOrder.objects.filter(
+                user=user,
+                status__in=['completed', 'delivered'],
+                ordered_at__gte=period_start,
+                ordered_at__lte=period_end
+            ).values('customer_name').annotate(
+                order_count=Count('id')
+            ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+            
+            period_returning = period_customers.filter(full_name__in=returning_names).count()
+            period_new = period_customers.count() - period_returning
+            
+            # Walk-ins in this period
+            period_walkins = CheckIn.objects.filter(
+                user=user,
+                sent_at__gte=period_start,
+                sent_at__lte=period_end
             ).count()
 
-            # Walk-ins = check-ins in this month
-            walk_in_count = CheckIn.objects.filter(
-                user=user,
-                sent_at__gte=month_start,
-                sent_at__lte=month_end
-            ).count()
-
-            total_customers.append(count)
-            registered.append(count)
-            walk_ins.append(walk_in_count)
+            # Apply segment filter
+            if segment == 'new':
+                total_customers.append(period_new)
+                new_customers.append(period_new)
+                returning_customers.append(0)
+                walk_ins.append(0)
+            elif segment == 'returning':
+                total_customers.append(period_returning)
+                new_customers.append(0)
+                returning_customers.append(period_returning)
+                walk_ins.append(0)
+            elif segment == 'walkins':
+                total_customers.append(period_walkins)
+                new_customers.append(0)
+                returning_customers.append(0)
+                walk_ins.append(period_walkins)
+            else:  # all
+                total_customers.append(period_customers.count())
+                new_customers.append(period_new)
+                returning_customers.append(period_returning)
+                walk_ins.append(period_walkins)
 
         return Response({
             'labels': labels,
             'total_customers': total_customers,
-            'registered': registered,
+            'new_customers': new_customers,
+            'returning_customers': returning_customers,
             'walk_ins': walk_ins,
         })

@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
 from django.views.generic import TemplateView
+from django.db.models import Q
 from customers.models import Customer, CustomerOrder, CheckIn, Complaint
 from customers.serializers import (
     CustomerSerializer, CustomerCreateSerializer, CustomerUpdateSerializer,
@@ -37,6 +38,26 @@ class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ['PUT', 'PATCH']:
             return CustomerUpdateSerializer
         return CustomerSerializer
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def customer_search(request):
+    """Search customers by name, email, or phone."""
+    query = request.query_params.get('q', '').strip()
+    limit = int(request.query_params.get('limit', 10))
+    
+    if not query:
+        return Response([])
+    
+    customers = Customer.objects.filter(user=request.user).filter(
+        Q(full_name__icontains=query) |
+        Q(email__icontains=query) |
+        Q(phone__icontains=query)
+    )[:limit]
+    
+    serializer = CustomerSerializer(customers, many=True)
+    return Response(serializer.data)
 
 
 class CustomerOrderListView(generics.ListCreateAPIView):

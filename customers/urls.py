@@ -5,6 +5,7 @@ from customers.views import (
     CheckInListView, CheckInDetailView,
     ComplaintListView, ComplaintDetailView,
     PublicCustomerRegistrationView, public_customer_create,
+    customer_search,
 )
 
 urlpatterns = [
@@ -18,4 +19,5 @@ urlpatterns = [
     path('complaints/<int:pk>/', ComplaintDetailView.as_view(), name='complaint-detail'),
     path('public/', PublicCustomerRegistrationView.as_view(), name='public-customer-form'),
     path('public/submit/', public_customer_create, name='public-customer-create'),
+    path('search/', customer_search, name='customer-search'),
 ]
