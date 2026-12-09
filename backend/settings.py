@@ -155,12 +155,19 @@ UNFOLD = {
         "dark": lambda request: "/static/logo.png",
     },
     "SITE_SYMBOL": "speed",
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "href": "/static/favicon.ico",
+            "sizes": "32x32",
+        },
+    ],
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "ENVIRONMENT": "backend.utils.environment_callback",
     "DASHBOARD_CALLBACK": "backend.utils.dashboard_callback",
     "LOGIN": {
-        "image": lambda request: "/static/login-bg.png",
+        "image": lambda request: "/static/favicon.ico",
         "redirect_after": lambda request: "/admin/",
     },
     "STYLES": [
@@ -194,7 +201,7 @@ UNFOLD = {
         },
     },
     "SIDEBAR": {
-        "show_search": False,
+        "show_search": True,
         "show_all_applications": True,
         "navigation": [
             {

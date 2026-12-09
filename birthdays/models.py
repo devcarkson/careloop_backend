@@ -12,6 +12,7 @@ class Birthday(models.Model):
 
     class Meta:
         ordering = ['month', 'day']
+        unique_together = ['user', 'name', 'month', 'day']
 
     def __str__(self):
         return f"{self.name} - {self.month} {self.day}"

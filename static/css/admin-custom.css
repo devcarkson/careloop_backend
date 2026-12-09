@@ -44,6 +44,40 @@
 /* Login page customization */
 .unfold-login-page .login-form {
   max-width: 400px;
+  margin: 0 auto;
+}
+.unfold-login-page .login-form h1 {
+  color: var(--primary-700);
+}
+
+/* Login page right panel - brand graphic (background-image div) constraints */
+#page.bg-base-50.login > div[style*="background-image"],
+.unfold-login-page #page > div[style*="background-image"] {
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  max-width: 260px !important;
+  max-height: 220px !important;
+  flex-shrink: 0 !important;
+}
+
+@media (min-width: 1024px) {
+  #page.bg-base-50.login > div[style*="background-image"],
+  .unfold-login-page #page > div[style*="background-image"] {
+    max-width: 340px !important;
+    max-height: 280px !important;
+  }
+}
+
+/* Prevent page scroll on login */
+#page.bg-base-50.login,
+.unfold-login-page #page {
+  overflow: hidden !important;
+}
+
+.unfold-login-page .login-form {
+  max-width: 400px;
+  margin: 0 auto;
 }
 .unfold-login-page .login-form h1 {
   color: var(--primary-700);

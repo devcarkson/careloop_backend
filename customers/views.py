@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.views.generic import TemplateView
 from django.db.models import Q
 from customers.models import Customer, CustomerOrder, CheckIn, Complaint
+from birthdays.models import Birthday
 from customers.serializers import (
     CustomerSerializer, CustomerCreateSerializer, CustomerUpdateSerializer,
     CustomerOrderSerializer, CustomerOrderCreateSerializer,
@@ -15,6 +16,36 @@ from accounts.models import Message
 
 User = get_user_model()
 
+BIRTHDAY_MONTH_MAP = {
+    '01': 'January', '02': 'February', '03': 'March', '04': 'April',
+    '05': 'May', '06': 'June', '07': 'July', '08': 'August',
+    '09': 'September', '10': 'October', '11': 'November', '12': 'December',
+}
+
+
+def _sync_customer_birthday(user, customer):
+    """Create or update a Birthday record from a customer's date_of_birth (MM-DD)."""
+    dob = customer.date_of_birth
+    if not dob:
+        return
+    parts = dob.split('-')
+    if len(parts) != 2:
+        return
+    month_num = parts[0]
+    try:
+        day = int(parts[1])
+    except ValueError:
+        return
+    month_name = BIRTHDAY_MONTH_MAP.get(month_num)
+    if not month_name or not (1 <= day <= 31):
+        return
+    Birthday.objects.update_or_create(
+        user=user,
+        name=customer.full_name,
+        month=month_name,
+        day=day,
+    )
+
 
 class CustomerListView(generics.ListCreateAPIView):
     serializer_class = CustomerSerializer
@@ -24,7 +55,8 @@ class CustomerListView(generics.ListCreateAPIView):
         return Customer.objects.filter(user=self.request.user)
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        customer = serializer.save(user=self.request.user)
+        _sync_customer_birthday(self.request.user, customer)
 
 
 class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -38,6 +70,10 @@ class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ['PUT', 'PATCH']:
             return CustomerUpdateSerializer
         return CustomerSerializer
+
+    def perform_update(self, serializer):
+        customer = serializer.save()
+        _sync_customer_birthday(self.request.user, customer)
 
 
 @api_view(['GET'])
