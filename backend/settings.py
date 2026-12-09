@@ -12,6 +12,9 @@ DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = config('DJANGO_ALLOWED_HOSTS', default='*', cast=lambda v: [s.strip() for s in v.split(',')])
 
 INSTALLED_APPS = [
+    'unfold',
+    'unfold.contrib.filters',
+    'unfold.contrib.forms',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -137,3 +140,148 @@ DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@careloop.com'
 ADMIN_EMAIL = config('ADMIN_EMAIL', default='admin@careloop.com')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Unfold Admin Configuration
+UNFOLD = {
+    "SITE_TITLE": "CareLoopCx",
+    "SITE_HEADER": "CareLoopCx",
+    "SITE_URL": "/",
+    "SITE_ICON": {
+        "light": lambda request: "/static/logo.png",
+        "dark": lambda request: "/static/logo.png",
+    },
+    "SITE_LOGO": {
+        "light": lambda request: "/static/logo.png",
+        "dark": lambda request: "/static/logo.png",
+    },
+    "SITE_SYMBOL": "speed",
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": True,
+    "ENVIRONMENT": "backend.utils.environment_callback",
+    "DASHBOARD_CALLBACK": "backend.utils.dashboard_callback",
+    "LOGIN": {
+        "image": lambda request: "/static/login-bg.png",
+        "redirect_after": lambda request: "/admin/",
+    },
+    "STYLES": [
+        lambda request: "/static/css/admin-custom.css",
+    ],
+    "SCRIPTS": [
+        lambda request: "/static/js/admin-custom.js",
+    ],
+    "COLORS": {
+        "primary": {
+            "50": "240 249 250",
+            "100": "224 242 241",
+            "200": "199 233 231",
+            "300": "163 216 213",
+            "400": "109 190 186",
+            "500": "10 135 145",
+            "600": "8 115 124",
+            "700": "7 95 102",
+            "800": "7 77 82",
+            "900": "6 63 67",
+            "950": "2 38 41",
+        },
+    },
+    "EXTENSIONS": {
+        "modeltranslation": {
+            "flags": {
+                "en": "🇬🇧",
+                "fr": "🇫🇷",
+                "de": "🇩🇪",
+            },
+        },
+    },
+    "SIDEBAR": {
+        "show_search": False,
+        "show_all_applications": True,
+        "navigation": [
+            {
+                "title": "Navigation",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Dashboard",
+                        "icon": "dashboard",
+                        "link": "/admin/",
+                    },
+                    {
+                        "title": "Users",
+                        "icon": "people",
+                        "link": "/admin/accounts/user/",
+                    },
+                ],
+            },
+            {
+                "title": "Customers",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Customers",
+                        "icon": "person",
+                        "link": "/admin/customers/customer/",
+                    },
+                    {
+                        "title": "Orders",
+                        "icon": "shopping_cart",
+                        "link": "/admin/customers/customerorder/",
+                    },
+                    {
+                        "title": "Check-ins",
+                        "icon": "check_circle",
+                        "link": "/admin/customers/checkin/",
+                    },
+                    {
+                        "title": "Complaints",
+                        "icon": "report_problem",
+                        "link": "/admin/customers/complaint/",
+                    },
+                ],
+            },
+            {
+                "title": "Feedback",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Feedback",
+                        "icon": "star_rate",
+                        "link": "/admin/feedback/feedback/",
+                    },
+                ],
+            },
+            {
+                "title": "Birthdays",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Birthdays",
+                        "icon": "cake",
+                        "link": "/admin/birthdays/birthday/",
+                    },
+                ],
+            },
+            {
+                "title": "Settings",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Business Profiles",
+                        "icon": "business",
+                        "link": "/admin/settings_app/businessprofile/",
+                    },
+                    {
+                        "title": "Subscriptions",
+                        "icon": "subscriptions",
+                        "link": "/admin/settings_app/usersubscription/",
+                    },
+                    {
+                        "title": "Notification Preferences",
+                        "icon": "notifications",
+                        "link": "/admin/settings_app/notificationpreferences/",
+                    },
+                ],
+            },
+        ],
+    },
+}

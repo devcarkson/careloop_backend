@@ -7,7 +7,7 @@ class Customer(models.Model):
     full_name = models.CharField(max_length=200)
     email = models.EmailField(blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True)
-    date_of_birth = models.DateField(null=True, blank=True)
+    date_of_birth = models.CharField(max_length=5, blank=True, null=True)  # MM-DD format
     date_registered = models.DateTimeField(auto_now_add=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -42,9 +42,10 @@ class CheckIn(models.Model):
     customer_name = models.CharField(max_length=200)
     customer_email = models.EmailField(blank=True, null=True)
     customer_phone = models.CharField(max_length=20, blank=True)
-    message = models.TextField()
+    message = models.TextField(blank=True)
     sent_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=50, default='sent')  # sent, replied, closed
+    is_read = models.BooleanField(default=False)
     related_order = models.ForeignKey(CustomerOrder, on_delete=models.CASCADE, null=True, blank=True, related_name='check_ins')
 
     class Meta:

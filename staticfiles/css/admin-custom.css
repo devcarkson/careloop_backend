@@ -1,0 +1,80 @@
+/* Custom admin styles for CareLoopCx */
+
+/* Brand color variables */
+:root {
+  --primary-50: #f0f9fa;
+  --primary-100: #e0f2f1;
+  --primary-200: #c7e9e7;
+  --primary-300: #a3d8d5;
+  --primary-400: #6dbeba;
+  --primary-500: #0a8791;
+  --primary-600: #08737c;
+  --primary-700: #075f66;
+  --primary-800: #074d52;
+  --primary-900: #063f43;
+}
+
+/* Sidebar branding */
+.unfold-sidebar .sidebar-brand {
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
+}
+
+/* Custom button styles */
+.btn-primary {
+  background-color: var(--primary-500);
+  border-color: var(--primary-500);
+}
+.btn-primary:hover {
+  background-color: var(--primary-600);
+  border-color: var(--primary-600);
+}
+
+/* Card hover effects */
+.unfold-card:hover {
+  box-shadow: 0 4px 12px rgba(10, 135, 145, 0.15);
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}
+
+/* Dashboard stats cards */
+.stat-card {
+  border-left: 4px solid var(--primary-500);
+}
+
+/* Login page customization */
+.unfold-login-page .login-form {
+  max-width: 400px;
+}
+.unfold-login-page .login-form h1 {
+  color: var(--primary-700);
+}
+
+/* Table row hover */
+.unfold-table tbody tr:hover {
+  background-color: var(--primary-50);
+}
+
+/* Badge colors for statuses */
+.badge-status-pending { background-color: #fef3c7; color: #92400e; }
+.badge-status-completed { background-color: #d1fae5; color: #065f46; }
+.badge-status-cancelled { background-color: #fee2e2; color: #991b1b; }
+.badge-status-delivered { background-color: #dbeafe; color: #1e40af; }
+.badge-status-sent { background-color: #d1fae5; color: #065f46; }
+.badge-status-replied { background-color: #dbeafe; color: #1e40af; }
+.badge-status-closed { background-color: #f3f4f6; color: #374151; }
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary-300);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-400);
+}

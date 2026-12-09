@@ -37,7 +37,7 @@ class CustomerOrderCreateSerializer(serializers.ModelSerializer):
 class CheckInSerializer(serializers.ModelSerializer):
     class Meta:
         model = CheckIn
-        fields = ['id', 'customer_name', 'customer_email', 'customer_phone', 'message', 'sent_at', 'status', 'related_order']
+        fields = ['id', 'customer_name', 'customer_email', 'customer_phone', 'message', 'sent_at', 'status', 'is_read', 'related_order']
         read_only_fields = ['id', 'sent_at']
 
 

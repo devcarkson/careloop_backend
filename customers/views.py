@@ -100,12 +100,31 @@ class CheckInListView(generics.ListCreateAPIView):
         serializer.save(user=self.request.user)
 
 
-class CheckInDetailView(generics.RetrieveUpdateAPIView):
+class CheckInDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = CheckInSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         return CheckIn.objects.filter(user=self.request.user)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def mark_checkin_read(request, pk):
+    try:
+        checkin = CheckIn.objects.get(pk=pk, user=request.user)
+    except CheckIn.DoesNotExist:
+        return Response({'detail': 'Check-in not found.'}, status=404)
+    checkin.is_read = True
+    checkin.save()
+    return Response({'detail': 'Marked as read.'})
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def mark_all_checkin_read(request):
+    CheckIn.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return Response({'detail': 'All marked as read.'})
 
 
 class ComplaintListView(generics.ListCreateAPIView):

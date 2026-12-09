@@ -8,6 +8,7 @@ class Feedback(models.Model):
     service = models.CharField(max_length=200)
     rating = models.FloatField(default=0.0)
     comment = models.TextField(blank=True, null=True)
+    is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

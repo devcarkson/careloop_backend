@@ -6,6 +6,7 @@ from customers.views import (
     ComplaintListView, ComplaintDetailView,
     PublicCustomerRegistrationView, public_customer_create,
     customer_search,
+    mark_checkin_read, mark_all_checkin_read,
 )
 
 urlpatterns = [
@@ -15,6 +16,8 @@ urlpatterns = [
     path('orders/<int:pk>/', CustomerOrderDetailView.as_view(), name='order-detail'),
     path('check-ins/', CheckInListView.as_view(), name='checkin-list'),
     path('check-ins/<int:pk>/', CheckInDetailView.as_view(), name='checkin-detail'),
+    path('check-ins/<int:pk>/read/', mark_checkin_read, name='mark-checkin-read'),
+    path('check-ins/read-all/', mark_all_checkin_read, name='mark-all-checkin-read'),
     path('complaints/', ComplaintListView.as_view(), name='complaint-list'),
     path('complaints/<int:pk>/', ComplaintDetailView.as_view(), name='complaint-detail'),
     path('public/', PublicCustomerRegistrationView.as_view(), name='public-customer-form'),
