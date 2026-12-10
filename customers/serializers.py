@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from customers.models import Customer, CustomerOrder, CheckIn, Complaint
+from customers.models import Customer, CustomerOrder, CheckIn, Complaint, ServiceVisit
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -58,3 +58,16 @@ class ComplaintCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complaint
         fields = ['customer_name', 'customer_email', 'customer_phone', 'subject', 'description', 'status']
+
+
+class ServiceVisitSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServiceVisit
+        fields = ['id', 'customer_name', 'customer_phone', 'service_type', 'status', 'visit_date', 'amount_charged', 'notes', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'visit_date', 'created_at', 'updated_at']
+
+
+class ServiceVisitCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServiceVisit
+        fields = ['customer_name', 'customer_phone', 'service_type', 'status', 'amount_charged', 'notes']

@@ -4,13 +4,14 @@ from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import get_user_model
 from django.views.generic import TemplateView
 from django.db.models import Q
-from customers.models import Customer, CustomerOrder, CheckIn, Complaint
+from customers.models import Customer, CustomerOrder, CheckIn, Complaint, ServiceVisit
 from birthdays.models import Birthday
 from customers.serializers import (
     CustomerSerializer, CustomerCreateSerializer, CustomerUpdateSerializer,
     CustomerOrderSerializer, CustomerOrderCreateSerializer,
     CheckInSerializer, CheckInCreateSerializer,
     ComplaintSerializer, ComplaintCreateSerializer,
+    ServiceVisitSerializer, ServiceVisitCreateSerializer,
 )
 from accounts.models import Message
 
@@ -185,6 +186,30 @@ class ComplaintDetailView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         return Complaint.objects.filter(user=self.request.user)
+
+
+class ServiceVisitListView(generics.ListCreateAPIView):
+    serializer_class = ServiceVisitSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return ServiceVisit.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return ServiceVisitCreateSerializer
+        return ServiceVisitSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class ServiceVisitDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = ServiceVisitSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return ServiceVisit.objects.filter(user=self.request.user)
 
 
 class PublicCustomerRegistrationView(TemplateView):

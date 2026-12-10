@@ -19,6 +19,25 @@ class Customer(models.Model):
         return f"{self.full_name} ({self.email or self.phone})"
 
 
+class ServiceVisit(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='service_visits')
+    customer_name = models.CharField(max_length=200)
+    customer_phone = models.CharField(max_length=20, blank=True)
+    service_type = models.CharField(max_length=100)
+    status = models.CharField(max_length=50, default='completed')  # scheduled, completed, cancelled, no_show
+    visit_date = models.DateTimeField(auto_now_add=True)
+    amount_charged = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-visit_date']
+
+    def __str__(self):
+        return f"ServiceVisit: {self.customer_name} - {self.service_type} ({self.visit_date.date()})"
+
+
 class CustomerOrder(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='orders')
     customer_name = models.CharField(max_length=200)

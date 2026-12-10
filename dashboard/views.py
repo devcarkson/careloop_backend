@@ -5,7 +5,7 @@ from dashboard.serializers import DashboardStatsSerializer, ChartDataSerializer
 from datetime import datetime, timedelta
 from django.db.models import Count
 from django.db.models import Q
-from customers.models import Customer, CustomerOrder, CheckIn
+from customers.models import Customer, CustomerOrder, CheckIn, ServiceVisit
 
 
 class DashboardStatsView(APIView):
@@ -38,14 +38,26 @@ class DashboardStatsView(APIView):
         # Apply segment filter to base counts
         if segment == 'new':
             # New customers = total - returning
-            returning_names = orders_qs.exclude(status='cancelled').values('customer_name').annotate(
+            order_returning_names = orders_qs.exclude(status='cancelled').values('customer_name').annotate(
                 order_count=Count('id')
             ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+            service_returning_names = ServiceVisit.objects.filter(
+                user=user, status='completed'
+            ).values('customer_name').annotate(
+                visit_count=Count('id')
+            ).filter(visit_count__gt=1).values_list('customer_name', flat=True)
+            returning_names = set(list(order_returning_names) + list(service_returning_names))
             customers_qs = customers_qs.exclude(full_name__in=returning_names)
         elif segment == 'returning':
-            returning_names = orders_qs.exclude(status='cancelled').values('customer_name').annotate(
+            order_returning_names = orders_qs.exclude(status='cancelled').values('customer_name').annotate(
                 order_count=Count('id')
             ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+            service_returning_names = ServiceVisit.objects.filter(
+                user=user, status='completed'
+            ).values('customer_name').annotate(
+                visit_count=Count('id')
+            ).filter(visit_count__gt=1).values_list('customer_name', flat=True)
+            returning_names = set(list(order_returning_names) + list(service_returning_names))
             customers_qs = customers_qs.filter(full_name__in=returning_names)
         elif segment == 'walkins':
             # For walk-ins segment, we use check-ins count
@@ -59,12 +71,21 @@ class DashboardStatsView(APIView):
         total_customers = customers_qs.count()
         total_registered = total_customers
 
-        # Returning customers
-        returning_customer_names = orders_qs.exclude(
+        # Returning customers (orders OR completed service visits)
+        order_returning_names = orders_qs.exclude(
             status='cancelled'
         ).values('customer_name').annotate(
             order_count=Count('id')
         ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+
+        service_returning_names = ServiceVisit.objects.filter(
+            user=user,
+            status='completed'
+        ).values('customer_name').annotate(
+            visit_count=Count('id')
+        ).filter(visit_count__gt=1).values_list('customer_name', flat=True)
+
+        returning_customer_names = set(list(order_returning_names) + list(service_returning_names))
         returning_customers = Customer.objects.filter(user=user, full_name__in=returning_customer_names).count()
 
         # Walk-ins & Enquiries
@@ -218,8 +239,8 @@ class ChartDataView(APIView):
                 date_registered__lte=period_end
             )
             
-            # Returning customers in this period - use ordered_at field
-            returning_names = CustomerOrder.objects.filter(
+            # Returning customers in this period - orders OR completed service visits
+            order_returning_names = CustomerOrder.objects.filter(
                 user=user,
                 status__in=['completed', 'delivered'],
                 ordered_at__gte=period_start,
@@ -227,6 +248,17 @@ class ChartDataView(APIView):
             ).values('customer_name').annotate(
                 order_count=Count('id')
             ).filter(order_count__gt=1).values_list('customer_name', flat=True)
+
+            service_returning_names = ServiceVisit.objects.filter(
+                user=user,
+                status='completed',
+                visit_date__gte=period_start,
+                visit_date__lte=period_end
+            ).values('customer_name').annotate(
+                visit_count=Count('id')
+            ).filter(visit_count__gt=1).values_list('customer_name', flat=True)
+
+            returning_names = set(list(order_returning_names) + list(service_returning_names))
             
             period_returning = period_customers.filter(full_name__in=returning_names).count()
             period_new = period_customers.count() - period_returning

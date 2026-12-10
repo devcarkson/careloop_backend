@@ -143,8 +143,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Unfold Admin Configuration
 UNFOLD = {
-    "SITE_TITLE": "CareLoopCx",
-    "SITE_HEADER": "CareLoopCx",
+    "SITE_TITLE": "CareLoopCx Admin",
+    "SITE_HEADER": "CareLoopCx Admin",
     "SITE_URL": "/",
     "SITE_ICON": {
         "light": lambda request: "/static/logo.png",
