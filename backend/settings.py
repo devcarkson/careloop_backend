@@ -101,6 +101,8 @@ SIMPLE_JWT = {
 }
 
 CORS_ALLOWED_ORIGINS = [
+    'https://careloopcx.com',
+    'https://www.careloopcx.com',
     'http://localhost:5173',
     'http://localhost:3000',
     'http://127.0.0.1:5173',
@@ -111,6 +113,8 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
+    'https://careloopcx.com',
+    'https://www.careloopcx.com',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
     'http://localhost:5174',
