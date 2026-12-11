@@ -229,6 +229,23 @@ def public_customer_create(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+class PublicServiceVisitFormView(TemplateView):
+    template_name = 'public_service_visit.html'
+
+
+@api_view(['POST'])
+@permission_classes([])
+def public_service_visit_create(request):
+    serializer = ServiceVisitCreateSerializer(data=request.data)
+    if serializer.is_valid():
+        default_user = User.objects.filter(is_superuser=True).first()
+        if not default_user:
+            default_user = User.objects.first()
+        serializer.save(user=default_user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
 class PublicFeedbackFormView(TemplateView):
     template_name = 'public_feedback.html'
 
